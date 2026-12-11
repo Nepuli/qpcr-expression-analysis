@@ -1,8 +1,22 @@
-# RT-qPCR expression analysis
+# RT-qPCR Expression Analysis
 
-Research software for reproducing thesis Figures 11 and 12 from HMC3 and retinal mixed-culture RT-qPCR measurements. The workflow compares unfiltered, pooled-control normalisation with experiment-specific quality control and run-matched normalisation.
+A Python-based workflow for RT-qPCR data processing, quality control, relative gene expression analysis and scientific visualisation in human microglial (HMC3) and retinal mixed-cell culture models.
+
+The workflow compares pooled-control normalisation with quality-controlled, run-matched normalisation. It was developed for the analysis of cytokine expression following oxidative stress, inflammatory stimulation and complement-associated treatment.
+
+## Features
+
+- Automated processing of Cq exports and Excel workbooks
+- Technical replicate quality control
+- Reference gene normalisation
+- Relative gene expression analysis using the ΔΔCq method
+- Comparison of unfiltered and quality-controlled measurements
+- Visualisation of individual biological runs
+- Export of publication-quality figures and quality-control audit tables
 
 ## Installation
+
+Install the required Python dependencies:
 
 ```bash
 python -m pip install -r requirements.txt
@@ -10,52 +24,164 @@ python -m pip install -r requirements.txt
 
 ## Usage
 
-Run `python qpcr_analysis.py` to select input files and an output directory interactively (requires Tkinter), or use the command line:
+The analysis can be executed interactively using a graphical file selection dialogue:
 
 ```bash
-python qpcr_analysis.py --hmc3 HMC3_R1.csv HMC3_R2.csv HMC3_R3.csv --retina Retina_R1.csv Retina_R2.csv Retina_R3.csv --out results
+python qpcr_analysis.py
 ```
 
-Alternatively, supply one Excel workbook per model using the same arguments.
+Interactive execution requires Tkinter.
 
-## Input format
+Alternatively, input files and the output directory can be specified directly via the command line:
 
-CSV: semicolon-separated UTF-8 exports with `Well` and `Cq` columns; filenames must contain R1, R2 or R3 followed by a word boundary. Rows A–E correspond to IL6, IL1B, TNF, GAPDH and ACTB. Adjacent column pairs represent Control, iC3b, H2O2, LPS, H2O2 + iC3b and LPS + iC3b, in that order.
+```bash
+python qpcr_analysis.py \
+    --hmc3 HMC3_R1.csv HMC3_R2.csv HMC3_R3.csv \
+    --retina Retina_R1.csv Retina_R2.csv Retina_R3.csv \
+    --out results
+```
 
-Excel: `.xlsx` workbooks with sheets named Run 1, Run 2 and Run 3 (also accepts Run1 or Run_1), and columns Primer, Condition, Ct well 1 and Ct well 2. Exactly 90 unique run/gene/condition combinations per model are required.
+One Excel workbook per cell culture model may also be supplied.
 
-## Analysis
+## Input data
 
-The original analysis averages available technical replicates and reference-gene Cq values and uses a pooled control calibrator. The cleaned analysis requires both technical replicates to have Cq > 0 and <= 35, with an absolute difference <= 1 cycle. Both reference genes are required for cleaned normalisation. Delta Cq is target Cq minus mean reference Cq; log2 fold change is control delta Cq minus sample delta Cq. Interpretation assumes comparable amplification efficiencies.
+### CSV files
 
-Experiment-specific exclusions (not general-purpose QC recommendations):
+Input CSV files must be semicolon-separated, UTF-8 encoded and contain the columns `Well` and `Cq`.
 
-- HMC3 run 1: excluded because control reference measurements are invalid.
-- HMC3 run 2: GAPDH under LPS + iC3b excluded because D12 has multiple melting peaks.
-- HMC3 run 2: IL6 and IL1B excluded unless primer identity is confirmed. If confirmed, the existing flag swaps the two labels and excludes the affected B12 measurement under LPS + iC3b. The flag defaults to False and must only be changed after checking plate records.
-- Retinal target-gene measurements are excluded from cleaned analysis because cytokine specificity was not established. Original retinal plots show apparent fold changes, not validated quantitative expression.
+Filenames must include the corresponding biological run identifier (`R1`, `R2` or `R3`), followed by a word boundary.
 
-## Outputs
+The expected plate layout is:
 
-- `QC_audit.csv`: original and cleaned Cq values, gene assignments and QC decisions.
-- `Figure_data.csv`: normalised expression values and QC annotations.
-- `Figure_11_HMC3` and `Figure_12_Retina`: PNG, PDF and SVG figures.
+| Plate row | Gene |
+|---|---|
+| A | IL6 |
+| B | IL1B |
+| C | TNF |
+| D | GAPDH |
+| E | ACTB |
 
-## Validation and release status
+Adjacent column pairs represent technical duplicates for the following experimental conditions:
 
-The executable syntax tree matches the supplied thesis script apart from the module docstring. Synthetic input tests are not a substitute for validation against original experimental data. The QC rules are provisional and specific to the original experiment.
+| Columns | Condition |
+|---|---|
+| 1–2 | Control |
+| 3–4 | iC3b |
+| 5–6 | H2O2 |
+| 7–8 | LPS |
+| 9–10 | H2O2 + iC3b |
+| 11–12 | LPS + iC3b |
 
-## Authorship and contributions
+### Excel workbooks
 
-- **Nathalie Zgoda** (University of Tübingen, Germany): original software development. [ORCID](https://orcid.org/0009-0009-5785-8159).
-- **Irene Fernández Miguélez**: software adaptation for the master's thesis (contributor).
+Excel workbooks (`.xlsx`) must contain separate worksheets for each biological run, named `Run 1`, `Run 2` and `Run 3`. Alternative naming conventions such as `Run1` and `Run_1` are also supported.
+
+Required columns:
+
+- Primer
+- Condition
+- Ct well 1
+- Ct well 2
+
+Each cell culture model must contain exactly 90 unique run–gene–condition combinations.
+
+## Analysis methodology
+
+Relative gene expression is calculated using GAPDH and ACTB as reference genes.
+
+The normalised Cq value is calculated as:
+
+$$
+\Delta C_q = C_{q,\mathrm{target}} -
+\overline{C}_{q,\mathrm{reference}}
+$$
+
+Relative expression is determined using the ΔΔCq method:
+
+$$
+\Delta\Delta C_q =
+\Delta C_{q,\mathrm{sample}} -
+\Delta C_{q,\mathrm{control}}
+$$
+
+Results are expressed as log2 fold changes:
+
+$$
+\log_2(\mathrm{FC}) = -\Delta\Delta C_q
+$$
+
+Interpretation assumes comparable amplification efficiencies.
+
+Two analysis approaches are implemented:
+
+| Parameter | Original analysis | Quality-controlled analysis |
+|---|---|---|
+| Technical replicates | Available measurements | Both replicates required |
+| Reference genes | Available reference genes | Both reference genes required |
+| Control calibrator | Pooled control | Run-matched control |
+| Quality-control filtering | No | Yes |
+
+## Quality control
+
+Technical duplicates are retained in the quality-controlled analysis when:
+
+- Both Cq values are greater than zero and do not exceed 35.
+- The absolute difference between technical duplicates does not exceed one amplification cycle.
+
+Additional experiment-specific exclusion criteria are implemented:
+
+| Model | Run | Exclusion criterion |
+|---|---|---|
+| HMC3 | 1 | Invalid control reference gene measurements |
+| HMC3 | 2 | GAPDH under LPS + iC3b: multiple melting peaks in well D12 |
+| HMC3 | 2 | Unresolved IL6 and IL1B primer identity |
+| Retinal mixed culture | All | Cytokine amplification specificity not established |
+
+The `RUN2_PRIMER_SWAP_CONFIRMED` parameter controls the reassignment of IL6 and IL1B in HMC3 run 2. If enabled, the corresponding measurement associated with multiple melting peaks in well B12 is additionally excluded.
+
+This parameter defaults to `False` and should only be modified following verification of the original experimental records.
+
+All quality-control decisions are recorded in the exported audit table.
+
+## Output files
+
+| Output | Description |
+|---|---|
+| `QC_audit.csv` | Original and quality-controlled Cq values, gene assignments and exclusion records |
+| `Figure_data.csv` | Normalised expression values and quality-control annotations |
+| `Figure_11_HMC3` | Comparison of original and quality-controlled HMC3 expression data |
+| `Figure_12_Retina` | Visualisation of apparent retinal cytokine expression changes |
+
+Figures are exported in PNG, PDF and SVG formats. Raster figures are generated at 600 dpi.
+
+## Scope and limitations
+
+The workflow was developed for a defined experimental design and incorporates experiment-specific quality-control criteria. These criteria should not be interpreted as universal RT-qPCR quality-control recommendations.
+
+Retinal cytokine measurements are excluded from the quality-controlled expression analysis because amplification specificity was not established. Unfiltered retinal results represent apparent fold changes and should not be interpreted as validated quantitative gene expression.
+
+The workflow has been tested using synthetic input data. Validation against the original experimental dataset remains pending.
+
+The software supports the reproduction of Figures 11 and 12 of the associated master's thesis.
+
+## Authors and contributors
+
+**Nathalie Zgoda**  
+Original software development  
+University of Tübingen, Germany  
+ORCID: [0009-0009-5785-8159](https://orcid.org/0009-0009-5785-8159)
+
+**Irene Fernández Miguélez**  
+Software adaptation for the master's thesis (contributor)
 
 ## Citation
 
+When using this software, please cite:
+
 Zgoda, N. (2026). *RT-qPCR expression analysis and visualisation* (Version 1.0.0) [Computer software].
 
-See `CITATION.cff`. Once the release is archived on Zenodo, use its version-specific DOI. No DOI has yet been assigned.
+Machine-readable citation metadata are provided in [CITATION.cff](CITATION.cff).
 
 ## Licence
 
-MIT (see `LICENSE`). Public release is subject to confirmation of the necessary institutional and contributor rights.
+This software is licensed under the MIT Licence. See [LICENSE](LICENSE) for details.
