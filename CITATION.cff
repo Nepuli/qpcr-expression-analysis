@@ -8,4 +8,16 @@ authors:
     orcid: "https://orcid.org/0009-0009-5785-8159"
     affiliation: "University of Tübingen, Germany"
 version: 1.0.0
+date-released: '2026-12-11'
+doi: "10.5281/zenodo.25085803"
 license: MIT
+repository-code: "https://github.com/Nepuli/qpcr-expression-analysis"
+url: "https://doi.org/10.5281/zenodo.25085803"
+keywords:
+  - RT-qPCR
+  - gene expression
+  - microglia
+  - retina
+  - quality control
+  - scientific visualisation
+  - Python
