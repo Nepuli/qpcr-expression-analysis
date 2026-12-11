@@ -1,5 +1,7 @@
 # RT-qPCR Expression Analysis
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25085802.svg)](https://doi.org/10.5281/zenodo.25085802)
+
 A Python-based workflow for RT-qPCR data processing, quality control, relative gene expression analysis and scientific visualisation in human microglial (HMC3) and retinal mixed-cell culture models.
 
 The workflow compares pooled-control normalisation with quality-controlled, run-matched normalisation. It was developed for the analysis of cytokine expression following oxidative stress, inflammatory stimulation and complement-associated treatment.
@@ -178,7 +180,7 @@ Software adaptation for the master's thesis (contributor)
 
 When using this software, please cite:
 
-Zgoda, N. (2026). *RT-qPCR expression analysis and visualisation* (Version 1.0.0) [Computer software].
+Zgoda, N. (2026). RT-qPCR expression analysis and visualisation (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25085803
 
 Machine-readable citation metadata are provided in [CITATION.cff](CITATION.cff).
 
