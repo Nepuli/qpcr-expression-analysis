@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+data/
+raw_data/
+results/
+output/
+*.csv
+*.xlsx
+*.xls
